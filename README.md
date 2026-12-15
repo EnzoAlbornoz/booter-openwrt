@@ -111,15 +111,20 @@ The optional smoke test needs unprivileged user/network namespaces, `ip`,
 
 Push the repository to GitHub with `master` as the default branch, Actions
 enabled and permission for the publish job to write repository contents.
-No personal token is needed. **OpenWrt packages** checks on pushes to `master`
-and hourly at minute 17. It compares paginated GitHub releases with local
-release tags and builds every missing release published since `v0.4.1`,
-including that baseline. Each release has an independent build and publish
-job. Failures are retried on the next scan. Pull requests run checks only.
+No personal token is needed.
+
+**OpenWrt packages** checks upstream once a day at **00:17 UTC**. It builds
+only missing releases from `v0.4.1` onward and retries failures on the next
+scan. If everything is current, the build and publish jobs are skipped.
+Pushes do not trigger releases. Pull requests run checks only.
+
+To check immediately, go to **Actions → OpenWrt packages → Run workflow**,
+select `master`, leave the upstream tag blank and click **Run workflow**.
+You can also run `gh workflow run release.yml --ref master`.
 Preview the release matrix with `GITHUB_REPOSITORY=owner/repo mise run releases`.
 
-For packaging changes use **Actions → OpenWrt packages → Run workflow**.
-Enter the original upstream tag and increment the revision. Example:
+For a packaging change, use the same form, enter the original upstream tag
+and increment the revision. The revision is ignored without a tag. Example:
 `v0.4.1` + revision `2` produces GitHub release `v0.4.1-r2` and APK version
 `0.4.1-r2`; the binary still reports `v0.4.1`. New upstream tags start at
 `r1`. Standard `-alpha.N`, `-beta.N` and `-rc.N` prereleases map to APK
