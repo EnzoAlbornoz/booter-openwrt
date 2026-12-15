@@ -1,0 +1,5 @@
+[tools]
+go = "1.27.3"
+nushell = "0.117.0"
+node = "24"
+actionlint = "1.7.9"

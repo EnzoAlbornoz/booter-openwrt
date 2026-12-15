@@ -1,0 +1,8 @@
+{
+  "admin/services/booter": {
+    "title": "Booter",
+    "order": 70,
+    "action": { "type": "view", "path": "booter" },
+    "depends": { "acl": ["luci-app-booter"] }
+  }
+}

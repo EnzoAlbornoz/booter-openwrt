@@ -1,0 +1,53 @@
+name: OpenWrt packages
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: Published Booter tag (e.g. v0.4.1)
+        required: true
+        type: string
+      revision:
+        description: OpenWrt package revision
+        default: '1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+      - run: mise run check
+      - id: plan
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.upstream }}
+          REVISION_NUMBER: ${{ inputs.revision }}
+        run: mise run releases
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.releases != '[]' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.plan.outputs.releases) }}
+    uses: ./.github/workflows/package.yml
+    with:
+      release: ${{ toJSON(matrix.release) }}

@@ -1,0 +1,54 @@
+name: Build and publish one Booter release
+on:
+  workflow_call:
+    inputs:
+      release:
+        required: true
+        type: string
+
+concurrency: publish-${{ fromJSON(inputs.release).name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+      - run: sudo apt-get update && sudo apt-get install -y build-essential gawk rsync wget zstd libncurses-dev
+      - run: mise run build
+        env:
+          BOOTER_TAG: ${{ fromJSON(inputs.release).tag }}
+          REVISION_NUMBER: ${{ fromJSON(inputs.release).revision }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ fromJSON(inputs.release).name }}
+          path: dist/${{ fromJSON(inputs.release).apk }}/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: nushell
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ fromJSON(inputs.release).name }}
+          path: dist
+      - name: Publish APKs and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ fromJSON(inputs.release).name }}
+          UPSTREAM: ${{ fromJSON(inputs.release).tag }}
+          PRE: ${{ fromJSON(inputs.release).prerelease }}
+        run: mise run publish

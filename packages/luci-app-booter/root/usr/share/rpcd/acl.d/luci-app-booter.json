@@ -1,0 +1,10 @@
+{
+  "luci-app-booter": {
+    "description": "Manage the Booter PXE server",
+    "read": {
+      "uci": ["booter"],
+      "ubus": { "service": ["list"] }
+    },
+    "write": { "uci": ["booter"] }
+  }
+}
