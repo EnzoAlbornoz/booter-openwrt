@@ -124,3 +124,12 @@ Enter the original upstream tag and increment the revision. Example:
 `0.4.1-r2`; the binary still reports `v0.4.1`. New upstream tags start at
 `r1`. Standard `-alpha.N`, `-beta.N` and `-rc.N` prereleases map to APK
 `_alphaN`, `_betaN` and `_rcN`. Published revisions are skipped.
+
+## License
+
+The OpenWrt packaging, LuCI application and build tools are licensed under
+the [Mozilla Public License 2.0](LICENSE), matching
+[Sidero Labs Booter](https://github.com/siderolabs/booter/blob/main/LICENSE).
+The `booter` APK installs the license at `/usr/share/licenses/booter/LICENSE`.
+Third-party components, including the embedded iPXE binaries, retain their
+respective licenses.

@@ -34,6 +34,8 @@ define Package/booter/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/booter $(1)/usr/sbin/
 	$(INSTALL_BIN) ./files/booter.init $(1)/etc/init.d/booter
 	$(INSTALL_CONF) ./files/booter.config $(1)/etc/config/booter
+	$(INSTALL_DIR) $(1)/usr/share/licenses/booter
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/LICENSE $(1)/usr/share/licenses/booter/LICENSE
 endef
 
 $(eval $(call BuildPackage,booter))
