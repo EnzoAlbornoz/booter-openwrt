@@ -35,11 +35,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-24.04
-    environment: github-pages
     permissions:
       contents: write
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,8 +57,6 @@ jobs:
         if: fromJSON(inputs.release).feed
         with:
           path: dist/feed
-      - uses: actions/deploy-pages@v5
-        if: fromJSON(inputs.release).feed
       - name: Publish APKs and checksums
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,3 +65,17 @@ jobs:
           PRE: ${{ fromJSON(inputs.release).prerelease }}
           LATEST: ${{ fromJSON(inputs.release).feed }}
         run: mise run publish
+
+  deploy:
+    needs: publish
+    if: fromJSON(inputs.release).feed
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
