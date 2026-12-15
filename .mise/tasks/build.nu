@@ -98,7 +98,7 @@ def verify [sdk: path, apk: path, arch: string, tag: string] {
     }
 }
 
-def build [arch: string, tag: string] {
+export def get-sdk [arch: string] {
     let target = ($targets | get $arch)
     let name = $"openwrt-sdk-($openwrt)-($target.target | str replace '/' '-')_gcc-14.3.0_musl.Linux-x86_64"
     let sdk = $".work/($name)"
@@ -107,6 +107,12 @@ def build [arch: string, tag: string] {
         download $"https://downloads.openwrt.org/releases/($openwrt)/targets/($target.target)/($name).tar.zst" $archive $target.sha
         ^tar -xf $archive -C .work
     }
+    $sdk | path expand
+}
+
+def build [arch: string, tag: string] {
+    let target = ($targets | get $arch)
+    let sdk = (get-sdk $arch)
     for pkg in $packages {
         let dest = $"($sdk)/package/($pkg)"
         rm -rf $dest

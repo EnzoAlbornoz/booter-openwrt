@@ -25,7 +25,7 @@ export def plan [upstream: list, published: list, requested: string = '', revisi
         error make {msg: 'Select a published upstream tag'}
     }
     let baseline = ($upstream | where tag_name == $base | first | get published_at)
-    $upstream | sort-by published_at | each {|release|
+    let jobs = ($upstream | sort-by published_at | each {|release|
         let tag = $release.tag_name
         let name = $"($tag)-r($revision)"
         if $name in $published { return null }
@@ -41,7 +41,13 @@ export def plan [upstream: list, published: list, requested: string = '', revisi
             apk: $"(apk-version $tag)-r($revision)"
             prerelease: $release.prerelease
         }
-    }
+    })
+    # A backfill or prerelease must not replace a newer stable feed.
+    let stable = ($upstream | where prerelease == false | each {|r| $r.tag_name })
+    let latest = ($published | append ($jobs | each {|j| $j.name })
+        | where {|name| ($name | str replace -r '-r[0-9]+$' '') in $stable }
+        | sort --natural | last 1)
+    $jobs | each {|job| $job | insert feed ($job.name in $latest) }
 }
 
 export def main [] {

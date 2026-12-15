@@ -5,6 +5,9 @@ on:
       release:
         required: true
         type: string
+    secrets:
+      APK_SIGNING_KEY:
+        required: true
 
 concurrency: publish-${{ fromJSON(inputs.release).name }}
 
@@ -32,8 +35,11 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-24.04
+    environment: github-pages
     permissions:
       contents: write
+      pages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,10 +51,22 @@ jobs:
         with:
           name: ${{ fromJSON(inputs.release).name }}
           path: dist
+      - name: Sign packages and indexes
+        env:
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+          APK_VERSION: ${{ fromJSON(inputs.release).apk }}
+        run: mise run feed "$APK_VERSION"
+      - uses: actions/upload-pages-artifact@v5
+        if: fromJSON(inputs.release).feed
+        with:
+          path: dist/feed
+      - uses: actions/deploy-pages@v5
+        if: fromJSON(inputs.release).feed
       - name: Publish APKs and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ fromJSON(inputs.release).name }}
           UPSTREAM: ${{ fromJSON(inputs.release).tag }}
           PRE: ${{ fromJSON(inputs.release).prerelease }}
+          LATEST: ${{ fromJSON(inputs.release).feed }}
         run: mise run publish

@@ -17,11 +17,14 @@ def check-releases [] {
     let jobs = (plan $upstream $published)
     assert equal $jobs.apk ['0.5.0_rc1-r1' '0.5.0-r1']
     assert $jobs.0.prerelease
+    assert equal $jobs.feed [false true]
     let all = ($upstream | each {|r| $"($r.tag_name)-r1" })
     assert equal (plan $upstream $all | to json --raw) '[]'
     let rebuild = (plan $upstream $published $base '2' | first)
     assert equal $rebuild.apk $"(apk-version $base)-r2"
     assert equal $rebuild.tag $base
+    assert $rebuild.feed
+    assert not (plan $upstream ['v0.5.0-r1'] $base '2' | first | get feed)
     assert error { plan $upstream $published $base '0' }
     assert error { apk-version 'v0.4.1/../../master' }
     print 'Release selection, deduplication and version validation OK'

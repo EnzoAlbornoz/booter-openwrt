@@ -9,29 +9,31 @@ Two APKs for OpenWrt **25.12** (built with the 25.12.6 SDK):
 
 ## Install
 
-On the router, run `apk --print-arch` and `df -h /overlay /tmp`. Choose
-`x86_64` (amd64) or `aarch64_generic` (arm64). Match the **APK architecture**,
-not just `uname -m`; other ARM package targets are not built. Allow at least
-80 MiB of free installed space plus room for dependencies, and about 23 MiB
-for downloads. Use an OpenWrt installation with LuCI for the web interface.
+On OpenWrt 25.12, run these commands as root. The signed APK feed selects
+`x86_64` or `aarch64_generic` automatically. Check `apk --print-arch` if
+unsure. Allow at least 80 MiB of free space plus room for dependencies.
 
-From **Releases** in this repository download `SHA256SUMS` and both APKs
-ending in your architecture. Copy them into a new directory on the router
-and run there as root:
+**Add the feed once:**
 
 ```sh
-arch=$(apk --print-arch)
-grep -- "-${arch}.apk$" SHA256SUMS > selected.sums
-sha256sum -c selected.sums && apk update &&
-  apk add --allow-untrusted ./booter-*-"$arch".apk ./luci-app-booter-*-"$arch".apk
-/etc/init.d/booter enable
-/etc/init.d/rpcd restart
+wget -O /etc/apk/keys/booter.pem https://enzoalbornoz.github.io/booter-openwrt/booter.pem
+echo 'v3 https://enzoalbornoz.github.io/booter-openwrt' > /etc/apk/repositories.d/booter.list
+apk update
 ```
 
-These are standalone APKs, not signed by OpenWrt. Only use `--allow-untrusted`
-for packages from a release you trust. For CLI only, download just Booter,
-check its checksum and omit the LuCI APK and rpcd restart. Upgrade with the same
-procedure from a fresh directory. Log back in to LuCI after restarting rpcd.
+**Install Booter and the LuCI interface:**
+
+```sh
+apk add luci-app-booter
+```
+
+This pulls in `booter` automatically. For CLI only, use `apk add booter`.
+Refresh LuCI and open **Services → Booter**. If the menu is missing,
+run `/etc/init.d/rpcd restart` and log back in.
+
+To upgrade just these packages, run `apk update && apk add --upgrade booter luci-app-booter`.
+The feed tracks the newest stable release. The [public key](booter.pem)
+has SHA-256 `89efde877d9899ac4f450d6af2237adfa4554df496be6c009354fd4478c7db57`.
 
 ## Configure PXE
 
@@ -109,9 +111,23 @@ The optional smoke test needs unprivileged user/network namespaces, `ip`,
 
 ## Publish
 
-Push the repository to GitHub with `master` as the default branch, Actions
-enabled and permission for the publish job to write repository contents.
-No personal token is needed.
+The publish job signs the APKs and indexes using OpenWrt's SDK, verifies
+them against `booter.pem`, and deploys the newest stable feed to GitHub
+Pages. Older revisions and prereleases are available from GitHub Releases.
+
+For a fork, set `master` as the default branch, enable **Settings → Pages →
+GitHub Actions**, and allow the workflow to write contents, Pages and ID tokens.
+Generate your own signing key once in a trusted checkout:
+
+```sh
+mkdir -p .work
+openssl ecparam -name prime256v1 -genkey -noout -out .work/booter.key
+openssl pkey -in .work/booter.key -pubout -out booter.pem
+gh secret set APK_SIGNING_KEY < .work/booter.key
+```
+
+Keep the private key backed up securely. Commit only `booter.pem` and update
+the feed URL and key fingerprint in the installation instructions.
 
 **OpenWrt packages** checks upstream once a day at **00:17 UTC**. It builds
 only missing releases from `v0.4.1` onward and retries failures on the next

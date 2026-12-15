@@ -42,10 +42,14 @@ jobs:
     if: needs.plan.outputs.releases != '[]' && github.event_name != 'pull_request'
     permissions:
       contents: write
+      pages: write
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
         release: ${{ fromJSON(needs.plan.outputs.releases) }}
     uses: ./.github/workflows/package.yml
+    secrets:
+      APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
     with:
       release: ${{ toJSON(matrix.release) }}
